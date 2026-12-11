@@ -5,8 +5,8 @@
 window.SIPERPUS_CONFIG = {
   APP_NAME: 'SIPERPUS',
   SCHOOL_NAME: 'Perpustakaan Terpadu Nusantara',
-  USE_MOCK_DATA: true, // Ubah ke false setelah API_BASE_URL Apps Script siap
-  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbx_GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec',
+  USE_MOCK_DATA: false,
+  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbzHHut3HR9xfp7vomXoqPG7agztroZJkONOHu2PM1-w8B_G069FtzKxxnjXWZNknVdT/exec',  
   TIMEZONE: 'Asia/Jakarta',
   DEFAULT_PAGE_SIZE: 12,
   SESSION_STORAGE_KEY: 'siperpus_session_v1',
