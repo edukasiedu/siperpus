@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pengumuman &amp; Kebijakan — SIPERPUS</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body class="text-slate-100">
+  <div id="mobile-backdrop" class="hidden fixed inset-0 bg-slate-950/75 z-30 lg:hidden"></div>
+  <div class="min-h-screen lg:h-screen lg:overflow-hidden flex">
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 lg:h-screen"></aside>
+    <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+      <header id="app-header"></header>
+      <main class="flex-1 lg:overflow-y-auto p-4 sm:p-6 lg:p-8 grid lg:grid-cols-12 gap-6 animate-fade-in">
+        <!-- Kebijakan Peminjaman -->
+        <section class="lg:col-span-5 glass-card rounded-2xl p-6 space-y-4 h-fit">
+          <h2 class="font-heading font-bold text-base">Kebijakan Peminjaman Sekolah</h2>
+          <form id="policy-form" class="space-y-3">
+            <div>
+              <label for="p_max_loans" class="block text-xs font-medium text-slate-400 mb-1">Maksimal Buku per Anggota</label>
+              <input id="p_max_loans" type="number" min="1" class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-sm min-h-[44px]" />
+            </div>
+            <div>
+              <label for="p_duration" class="block text-xs font-medium text-slate-400 mb-1">Durasi Pinjam (Hari)</label>
+              <input id="p_duration" type="number" min="1" class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-sm min-h-[44px]" />
+            </div>
+            <div>
+              <label for="p_renewals" class="block text-xs font-medium text-slate-400 mb-1">Batas Perpanjangan (Kali)</label>
+              <input id="p_renewals" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-sm min-h-[44px]" />
+            </div>
+            <div>
+              <label for="p_fee" class="block text-xs font-medium text-slate-400 mb-1">Denda Terlambat / Hari (Rp, isi 0 jika nonaktif)</label>
+              <input id="p_fee" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-sm min-h-[44px]" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold min-h-[44px]">Simpan Kebijakan</button>
+          </form>
+        </section>
+
+        <!-- Pengumuman Operasional -->
+        <section class="lg:col-span-7 glass-card rounded-2xl p-6 space-y-4">
+          <h2 class="font-heading font-bold text-base">Kelola Pengumuman Perpustakaan</h2>
+          <form id="announcement-form" class="space-y-3 bg-[#F5F7FA] p-4 rounded-xl border border-white/10">
+            <input id="ann_title" type="text" required placeholder="Judul pengumuman..." class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-sm min-h-[44px]" />
+            <textarea id="ann_content" rows="2" required placeholder="Isi pengumuman untuk tampil di Home Page..." class="w-full px-3.5 py-2 rounded-xl border border-white/10 text-sm "></textarea>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#173F67] text-white text-xs font-semibold min-h-[40px]">Terbitkan Pengumuman</button>
+          </form>
+          <div id="announcements-list" class="space-y-3"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>window.SIPERPUS_BASE_PATH = '../';</script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/api-client.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/guards.js"></script>
+  <script src="../assets/js/components/layout.js"></script>
+  <script src="../assets/js/pages/settings.js"></script>
+</body>
+</html>

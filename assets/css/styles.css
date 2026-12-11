@@ -1,0 +1,162 @@
+/* SIPERPUS — Midnight Navy Glassmorphism Design System */
+:root {
+  --bg-deep: #060E24;
+  --bg-surface: #0D1B3E;
+  --bg-surface-hover: #132554;
+  --primary-glow: #2563EB;
+  --accent-purple: #8B5CF6;
+  --accent-emerald: #10B981;
+  --accent-amber: #F59E0B;
+  --accent-danger: #EF4444;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border-glass: rgba(255, 255, 255, 0.1);
+}
+
+html, body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  color: var(--text-main);
+  background: radial-gradient(circle at 15% 10%, #112A5C 0%, #07112B 45%, #050B1C 100%);
+  background-attachment: fixed;
+  scroll-behavior: smooth;
+}
+
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: 'Outfit', 'DM Sans', sans-serif;
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid #60A5FA;
+  outline-offset: 2px;
+}
+
+/* Glassmorphism Surfaces */
+.glass-card {
+  background: linear-gradient(145deg, rgba(16, 33, 74, 0.82), rgba(10, 22, 52, 0.88));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+.glass-topbar {
+  background: linear-gradient(90deg, rgba(11, 27, 63, 0.92), rgba(22, 53, 110, 0.88), rgba(11, 27, 63, 0.92));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-sidebar {
+  background: linear-gradient(180deg, #081331 0%, #060E24 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Form Controls Dark Theme */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  background-color: rgba(8, 18, 46, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #F8FAFC !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64748B !important;
+}
+
+option {
+  background-color: #0B1736;
+  color: #F8FAFC;
+}
+
+/* Book Cards & Spine */
+.book-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+@media (min-width: 1024px) {
+  .book-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px -12px rgba(37, 99, 235, 0.28);
+    border-color: rgba(96, 165, 250, 0.4);
+  }
+}
+
+.book-cover-spine {
+  position: relative;
+  box-shadow: inset 4px 0 10px rgba(0, 0, 0, 0.28), 0 6px 16px -4px rgba(0, 0, 0, 0.4);
+}
+
+.book-cover-spine::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(0,0,0,0.22));
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeSlideUp 220ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .glass-card {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+  }
+  aside, header, .no-print {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+}

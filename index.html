@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIPERPUS — Sistem Informasi Perpustakaan Sekolah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+  <!-- Navbar Publik -->
+  <header class="glass-topbar sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-[#173F67] text-white font-heading font-bold flex items-center justify-center">S</div>
+        <div>
+          <span class="font-heading font-bold text-lg text-cyan-300">SIPERPUS</span>
+          <span class="hidden sm:inline text-xs text-slate-400 ml-2 border-l border-white/10 pl-2">Perpustakaan Sekolah</span>
+        </div>
+      </a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+        <a href="#katalog-populer" class="hover:text-cyan-300">Katalog Populer</a>
+        <a href="#pengumuman" class="hover:text-cyan-300">Pengumuman</a>
+        <a href="#cara-pinjam" class="hover:text-cyan-300">Alur Peminjaman</a>
+      </nav>
+      <div class="flex items-center gap-2.5" id="public-auth-actions">
+        <a href="login.html" class="px-4 py-2 rounded-xl text-sm font-medium text-cyan-300 hover:bg-white/10 min-h-[44px] flex items-center">Masuk</a>
+        <a href="register.html" class="px-4 py-2 rounded-xl text-sm font-medium bg-[#2563EB] hover:bg-blue-700 text-white shadow-sm min-h-[44px] flex items-center">Daftar Anggota</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="bg-gradient-to-br from-[#173F67] via-[#1D4E7E] to-[#1E3A8A] text-white py-14 sm:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-medium text-blue-100 border border-white/15">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          Mendukung Jenjang SD, SMP, hingga SMA/SMK
+        </span>
+        <h1 class="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight">
+          Temukan Koleksi Buku Sekolah Lebih Cepat &amp; Terstruktur
+        </h1>
+        <p class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed">
+          Cari ketersediaan buku fisik dan digital secara real-time, ajukan peminjaman mandiri, pantau jatuh tempo, dan ikuti Reading Challenge sekolah.
+        </p>
+        <!-- Pencarian Cepat -->
+        <form id="home-search-form" class="flex flex-col sm:flex-row gap-3 max-w-2xl">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="search" id="home-search-input"
+              placeholder="Cari judul buku, penulis, ISBN, atau kategori..."
+              class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 min-h-[48px]" />
+          </div>
+          <button type="submit"
+            class="px-6 py-3.5 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white font-semibold text-sm shadow-md transition-colors min-h-[48px] flex items-center justify-center gap-2">
+            <span>Cari Katalog</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Ringkasan Statistik Publik -->
+      <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-5">
+          <div class="text-blue-200 text-xs font-medium mb-1">Judul Koleksi</div>
+          <div id="stat-titles" class="font-heading font-bold text-3xl">-</div>
+          <div class="text-xs text-slate-300 mt-1">Fisik &amp; Buku Digital</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-5">
+          <div class="text-blue-200 text-xs font-medium mb-1">Eksemplar Tersedia</div>
+          <div id="stat-available" class="font-heading font-bold text-3xl">-</div>
+          <div class="text-xs text-slate-300 mt-1">Siap dipinjam hari ini</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-5">
+          <div class="text-blue-200 text-xs font-medium mb-1">Anggota Aktif</div>
+          <div id="stat-members" class="font-heading font-bold text-3xl">-</div>
+          <div class="text-xs text-slate-300 mt-1">Siswa &amp; Guru terverifikasi</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-5">
+          <div class="text-blue-200 text-xs font-medium mb-1">Layanan Mandiri</div>
+          <div class="font-heading font-bold text-3xl">24/7</div>
+          <div class="text-xs text-slate-300 mt-1">Katalog &amp; pengajuan online</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Katalog Populer -->
+  <main class="flex-1 lg:overflow-y-auto flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+    <section id="katalog-populer">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 class="font-heading font-bold text-2xl text-white">Koleksi Populer &amp; Terbaru</h2>
+          <p class="text-sm text-slate-400 mt-1">Cek ketersediaan eksemplar sebelum datang ke perpustakaan.</p>
+        </div>
+        <a href="catalog/index.html" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline">
+          <span>Lihat Semua Katalog</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+      <div id="home-popular-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    </section>
+
+    <!-- Pengumuman & Alur Peminjaman -->
+    <section class="grid lg:grid-cols-12 gap-8 items-start">
+      <div id="pengumuman" class="lg:col-span-6 glass-card rounded-2xl p-6">
+        <div class="flex items-center gap-2.5 mb-5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-[#E6A23C] flex items-center justify-center">
+            <i data-lucide="megaphone" class="w-5 h-5"></i>
+          </div>
+          <h2 class="font-heading font-bold text-lg text-white">Pengumuman Perpustakaan</h2>
+        </div>
+        <div id="home-announcements" class="space-y-4"></div>
+      </div>
+
+      <div id="cara-pinjam" class="lg:col-span-6 glass-card rounded-2xl p-6">
+        <div class="flex items-center gap-2.5 mb-5">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+            <i data-lucide="book-up" class="w-5 h-5"></i>
+          </div>
+          <h2 class="font-heading font-bold text-lg text-white">Alur Pendaftaran &amp; Peminjaman</h2>
+        </div>
+        <ol class="space-y-4 text-sm text-white">
+          <li class="flex gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#173F67] text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+            <div><strong>Daftar Mandiri &amp; Verifikasi:</strong> Buat akun siswa/guru lalu tunggu persetujuan admin sekolah untuk mendapatkan Nomor &amp; QR Anggota.</div>
+          </li>
+          <li class="flex gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#173F67] text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+            <div><strong>Ajukan Peminjaman di Katalog:</strong> Pilih buku yang berstatus tersedia dan kirim permintaan pinjam.</div>
+          </li>
+          <li class="flex gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#173F67] text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+            <div><strong>Ambil dengan Scan QR:</strong> Tunjukkan QR Anggota kepada pustakawan untuk serah terima eksemplar fisik.</div>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="glass-card border-t border-white/10 py-6 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div>&copy; 2026 SIPERPUS — Sistem Informasi Perpustakaan Sekolah.</div>
+      <div class="flex items-center gap-4">
+        <a href="catalog/index.html" class="hover:text-cyan-300">Katalog</a>
+        <a href="login.html" class="hover:text-cyan-300">Masuk</a>
+        <a href="register.html" class="hover:text-cyan-300">Registrasi</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/mock-data.js"></script>
+  <script src="assets/js/api-client.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/components/layout.js"></script>
+  <script src="assets/js/pages/home.js"></script>
+</body>
+</html>

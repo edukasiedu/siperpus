@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin — SIPERPUS</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body class="text-slate-100">
+  <div id="mobile-backdrop" class="hidden fixed inset-0 bg-slate-950/70 z-30 lg:hidden"></div>
+  <div class="min-h-screen lg:h-screen lg:overflow-hidden flex">
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 lg:h-screen"></aside>
+    <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+      <header id="app-header"></header>
+      <main class="flex-1 lg:overflow-y-auto p-4 sm:p-6 space-y-5 animate-fade-in">
+
+        <!-- Bar Pengumuman Terbaru (Latest News Ticker) -->
+        <section class="glass-card rounded-2xl p-2.5 flex items-center gap-3 overflow-hidden">
+          <span class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow">
+            <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+            <span>Info Terbaru</span>
+          </span>
+          <div id="admin-ticker" class="flex-1 flex items-center gap-6 overflow-x-auto text-xs text-slate-200 whitespace-nowrap"></div>
+        </section>
+
+        <!-- Hero Banner + Greeting Card -->
+        <section class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-r from-[#0F2C67] via-[#1B4A9C] to-[#0D2149] p-6 sm:p-7 flex flex-col justify-center shadow-xl">
+            <div class="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-cyan-400/15 to-transparent pointer-events-none"></div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Sistem Informasi Perpustakaan Sekolah</span>
+            <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-white mt-1">SIPERPUS</h2>
+            <p class="text-sm text-blue-100/90 mt-1.5">Koleksi Terpadu &nbsp;|&nbsp; Sirkulasi Akurat &nbsp;|&nbsp; Literasi Digital Berkelanjutan</p>
+          </div>
+
+          <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div id="admin-date-pill" class="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 font-medium">
+                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                <span>Hari Ini</span>
+              </div>
+              <div class="text-xs text-slate-400">Selamat Datang,</div>
+              <div id="admin-welcome-name" class="font-heading font-bold text-lg text-white truncate">Admin Sekolah</div>
+              <div class="text-xs text-slate-400">Admin Perpustakaan • SIPERPUS</div>
+            </div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/30 flex flex-col items-center justify-center shrink-0 text-center">
+              <i data-lucide="book-open-check" class="w-6 h-6 text-cyan-300"></i>
+              <span class="text-[9px] text-cyan-200 mt-1 font-semibold">AKTIF</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Grid Utama: Kiri (KPI + Charts + Quick Actions) & Kanan (Aktivitas & Persetujuan) -->
+        <section class="grid lg:grid-cols-12 gap-5">
+          <!-- Kolom Kiri (8 cols) -->
+          <div class="lg:col-span-8 space-y-5">
+            <!-- 4 KPI Cards Berwarna -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="admin-kpi-cards"></div>
+
+            <!-- Charts: Donut Status Koleksi + Bar Tren Bulanan -->
+            <div class="grid md:grid-cols-12 gap-5">
+              <div class="md:col-span-5 glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-400"></i>
+                    <span>Status Koleksi</span>
+                  </h3>
+                </div>
+                <div class="h-48 flex items-center justify-center">
+                  <canvas id="admin-donut-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="md:col-span-7 glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-400"></i>
+                    <span>Tren Peminjaman 6 Bulan</span>
+                  </h3>
+                  <a href="../reports/index.html" class="text-xs text-cyan-300 hover:underline">Laporan →</a>
+                </div>
+                <div class="h-48">
+                  <canvas id="admin-loan-chart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2 mb-4">
+                <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                <span>Aksi Cepat</span>
+              </h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <a href="../catalog/manage.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-blue-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-blue-500/20 text-blue-300 flex items-center justify-center"><i data-lucide="book-plus" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Tambah Buku</span>
+                </a>
+                <a href="../transactions/fines.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center"><i data-lucide="scan-line" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Kas &amp; Denda</span>
+                </a>
+                <a href="../members/index.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-violet-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-violet-500/20 text-violet-300 flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Verifikasi Anggota</span>
+                </a>
+                <a href="../catalog/labels.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center"><i data-lucide="book-down" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Cetak Label QR</span>
+                </a>
+                <a href="../reports/index.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-cyan-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Ekspor Laporan</span>
+                </a>
+                <a href="../settings/index.html" class="p-3.5 rounded-xl bg-white/5 hover:bg-pink-500/20 border border-white/10 flex flex-col items-center gap-2 text-center transition-colors">
+                  <div class="w-9 h-9 rounded-full bg-pink-500/20 text-pink-300 flex items-center justify-center"><i data-lucide="settings" class="w-4 h-4"></i></div>
+                  <span class="text-xs font-semibold text-slate-200">Pengaturan</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan (4 cols): Persetujuan Anggota & Buku Populer -->
+          <div class="lg:col-span-4 space-y-5">
+            <div class="glass-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2">
+                  <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                  <span>Persetujuan Anggota</span>
+                </h3>
+                <a href="../members/index.html" class="text-xs text-cyan-300 hover:underline">Lihat Semua →</a>
+              </div>
+              <div id="admin-pending-members" class="space-y-3"></div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2 mb-4">
+                <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                <span>Buku Terpopuler</span>
+              </h3>
+              <div id="admin-popular-books" class="space-y-3"></div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="font-heading font-bold text-sm text-white flex items-center gap-2 mb-3">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i>
+                <span>Peminjaman Terlambat</span>
+              </h3>
+              <div id="admin-overdue-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>window.SIPERPUS_BASE_PATH = '../';</script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/api-client.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/guards.js"></script>
+  <script src="../assets/js/components/layout.js"></script>
+  <script src="../assets/js/pages/dashboard-admin.js"></script>
+</body>
+</html>
