@@ -277,7 +277,8 @@
         if (r.success) {
           window.SiperpusUI.showToast('Buku dihapus dari katalog.');
           loadAll();
-  window.SiperpusUI.onLiveUpdate(loadAll);
+        } else {
+          window.SiperpusUI.showToast(r.error?.message || 'Gagal menghapus buku.', 'error');
         }
       });
     });
@@ -319,7 +320,6 @@
       window.SiperpusUI.showToast(editId ? 'Data buku diperbarui.' : 'Buku baru berhasil ditambahkan!');
       closeBookModal();
       loadAll();
-  window.SiperpusUI.onLiveUpdate(loadAll);
     } else {
       window.SiperpusUI.showToast(res.error.message, 'error');
     }
@@ -383,30 +383,38 @@
 
   document.getElementById('category-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    window.SiperpusUI.setButtonLoading(btn, true, 'Menyimpan...');
     const r = await window.SiperpusAPI.request('categories.create', {
       category_name: document.getElementById('new_cat_name').value
     });
+    window.SiperpusUI.setButtonLoading(btn, false);
     if (r.success) {
       e.target.reset();
       catModal.classList.add('hidden');
       window.SiperpusUI.showToast('Kategori ditambahkan.');
       loadAll();
-  window.SiperpusUI.onLiveUpdate(loadAll);
+    } else {
+      window.SiperpusUI.showToast(r.error?.message || 'Gagal menambah kategori.', 'error');
     }
   });
 
   document.getElementById('rack-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    window.SiperpusUI.setButtonLoading(btn, true, 'Menyimpan...');
     const r = await window.SiperpusAPI.request('racks.create', {
       rack_code: document.getElementById('new_rack_code').value,
       rack_name: document.getElementById('new_rack_name').value
     });
+    window.SiperpusUI.setButtonLoading(btn, false);
     if (r.success) {
       e.target.reset();
       rackModal.classList.add('hidden');
       window.SiperpusUI.showToast('Rak ditambahkan.');
       loadAll();
-  window.SiperpusUI.onLiveUpdate(loadAll);
+    } else {
+      window.SiperpusUI.showToast(r.error?.message || 'Gagal menambah rak.', 'error');
     }
   });
 
