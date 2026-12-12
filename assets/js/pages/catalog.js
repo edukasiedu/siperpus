@@ -26,17 +26,7 @@
 
   function openPdfReader(book) {
     modalTitle.textContent = book.title + (book.pdf_file_name ? ` (${book.pdf_file_name})` : '');
-    if (book.pdf_data_url) {
-      modalBody.innerHTML = `<iframe src="${book.pdf_data_url}" class="w-full h-full rounded-xl border border-white/10" title="Pembaca PDF ${window.SiperpusUI.escapeHtml(book.title)}"></iframe>`;
-    } else {
-      modalBody.innerHTML = `
-        <div class="h-full flex flex-col items-center justify-center text-center p-8 bg-white/5 rounded-xl border border-white/10">
-          <h4 class="font-heading font-bold text-base text-white">File PDF Belum Diunggah</h4>
-          <p class="text-xs text-slate-400 max-w-md mt-2 leading-relaxed">
-            Buku ini bertanda digital, namun file PDF-nya belum dilampirkan. Petugas dapat mengunggah file PDF melalui menu <strong>Kelola Buku &amp; Rak</strong>.
-          </p>
-        </div>`;
-    }
+    window.SiperpusUI.renderPdfInto(modalBody, book);
     modal.classList.remove('hidden');
   }
 

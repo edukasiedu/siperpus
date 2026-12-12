@@ -353,9 +353,46 @@ window.SiperpusUI = (function () {
     });
   }
 
+
+  async function renderPdfInto(modalBody, book) {
+    if (!modalBody) return;
+    let pdfSrc = book?.pdf_data_url || '';
+    if (pdfSrc.startsWith('drive:')) {
+      modalBody.innerHTML = '<div class="flex items-center justify-center h-full text-sm text-cyan-200">Mengambil file PDF dari Google Drive...</div>';
+      const detailRes = await window.SiperpusAPI.request('catalog.detail', { book_id: book.book_id }, { loadingText: 'Memuat file PDF dari Google Drive...' });
+      if (detailRes.success && detailRes.data?.book?.pdf_data_url) {
+        pdfSrc = detailRes.data.book.pdf_data_url;
+        book.pdf_data_url = pdfSrc;
+      }
+    }
+
+    if (pdfSrc && !pdfSrc.startsWith('drive:')) {
+      let frameSrc = pdfSrc;
+      if (pdfSrc.startsWith('data:application/pdf;base64,')) {
+        try {
+          const b64 = pdfSrc.split('base64,')[1];
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          frameSrc = URL.createObjectURL(blob);
+        } catch {
+          frameSrc = pdfSrc;
+        }
+      }
+      modalBody.innerHTML = `<iframe src="${frameSrc}" class="w-full h-full rounded-xl border border-white/10 bg-white" title="Pembaca PDF ${escapeHtml(book?.title || '')}"></iframe>`;
+    } else {
+      modalBody.innerHTML = `
+        <div class="p-8 rounded-2xl bg-white/5 border border-white/10 text-center space-y-3 my-auto">
+          <p class="text-base font-heading font-bold text-white">File PDF E-Book Belum Tersedia</p>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">File PDF gagal dimuat atau belum diunggah oleh Pustakawan pada menu <strong>Kelola Buku &amp; Rak</strong>.</p>
+        </div>`;
+    }
+  }
+
   return { renderAppShell, renderBookCover, formatRupiah,
     renderQrCode,
     renderKopSuratHtml,
     onLiveUpdate,
-    setButtonLoading, showToast, escapeHtml, formatDateID };
+    setButtonLoading, renderPdfInto, showToast, escapeHtml, formatDateID };
 })();

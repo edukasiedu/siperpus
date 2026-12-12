@@ -17,21 +17,7 @@
 
   function openPdfReader(book) {
     modalTitle.textContent = book.title + (book.pdf_file_name ? ` (${book.pdf_file_name})` : '');
-    if (book.pdf_data_url) {
-      modalBody.innerHTML = `<iframe src="${book.pdf_data_url}" class="w-full h-full rounded-xl border border-white/10" title="Pembaca PDF ${window.SiperpusUI.escapeHtml(book.title)}"></iframe>`;
-    } else {
-      modalBody.innerHTML = `
-        <div class="h-full flex flex-col items-center justify-center text-center p-8 bg-[#F4F6FA] rounded-xl border border-white/10">
-          <div class="w-14 h-14 rounded-2xl bg-blue-100 text-[#2563EB] flex items-center justify-center mb-3">
-            <i data-lucide="file-text" class="w-7 h-7"></i>
-          </div>
-          <h4 class="font-heading font-bold text-base text-white">Pratinjau Contoh Buku Digital</h4>
-          <p class="text-xs text-slate-400 max-w-md mt-2 leading-relaxed">
-            Buku bawaan ini belum memiliki file PDF terlampir. Anda dapat mengunggah file PDF asli melalui menu <strong>Kelola Buku &amp; Rak</strong> lalu membacanya langsung di sini.
-          </p>
-        </div>`;
-      if (window.lucide) window.lucide.createIcons();
-    }
+    window.SiperpusUI.renderPdfInto(modalBody, book);
     modal.classList.remove('hidden');
   }
 

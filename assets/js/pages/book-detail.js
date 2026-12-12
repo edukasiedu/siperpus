@@ -98,11 +98,7 @@
       return;
     }
     modalTitle.textContent = book.title + (book.pdf_file_name ? ` (${book.pdf_file_name})` : '');
-    if (book.pdf_data_url) {
-      modalBody.innerHTML = `<iframe src="${book.pdf_data_url}" class="w-full h-full rounded-xl border border-white/10" title="Pembaca PDF"></iframe>`;
-    } else {
-      modalBody.innerHTML = `<div class="h-full flex items-center justify-center text-center p-8 bg-white/5 rounded-xl text-xs text-slate-400">File PDF belum diunggah untuk buku ini. Unggah melalui menu Kelola Buku &amp; Rak.</div>`;
-    }
+    window.SiperpusUI.renderPdfInto(modalBody, book);
     modal.classList.remove('hidden');
   });
 
