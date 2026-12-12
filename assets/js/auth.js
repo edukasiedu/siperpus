@@ -53,7 +53,7 @@ window.SiperpusAuth = (function () {
 
   function maskPageUrl(pageKey) {
     try {
-      if (window.location.hash && window.location.hash.startsWith('#ref=')) return;
+      if (window.location.search || (window.location.hash && window.location.hash.startsWith('#ref='))) return;
       const hashedRoute = computeChecksum('ROUTE|' + (pageKey || window.location.pathname));
       window.history.replaceState(null, '', `${window.location.pathname}#/s/${hashedRoute}`);
     } catch {

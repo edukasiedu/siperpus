@@ -31,6 +31,11 @@ window.SiperpusAPI = (function () {
       'books.create': 'Menyimpan buku baru...',
       'books.update': 'Memperbarui data buku...',
       'books.archive': 'Menghapus buku...',
+      'categories.update': 'Memperbarui kategori...',
+      'categories.delete': 'Menghapus kategori...',
+      'racks.update': 'Memperbarui rak...',
+      'racks.delete': 'Menghapus rak...',
+      'loans.directBorrow': 'Memproses peminjaman langsung...',
       'loans.request': 'Mengirim permintaan pinjam...',
       'loans.approveRequest': 'Memproses persetujuan...',
       'loans.returnCopy': 'Mencatat pengembalian...',
@@ -59,10 +64,13 @@ window.SiperpusAPI = (function () {
       @keyframes spSpin {
         to { transform: rotate(360deg); }
       }
-      #siperpus-top-bar { position:fixed;top:0;left:0;right:0;height:3px;z-index:99999;overflow:hidden;background:rgba(15,23,42,0.4); }
+      #siperpus-top-bar { position:fixed;top:0;left:0;right:0;height:4px;z-index:99999;overflow:hidden;background:rgba(15,23,42,0.5); }
       #siperpus-top-bar > div { width:38%;height:100%;background:linear-gradient(90deg,#2563EB,#06B6D4,#10B981);animation:spBarMove 1.1s infinite ease-in-out; }
-      #siperpus-process-pill { position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(10,22,52,0.94);border:1px solid rgba(56,189,248,0.35);color:#f8fafc;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,0.45);backdrop-filter:blur(10px); }
-      .sp-spinner { width:16px;height:16px;border:2.5px solid rgba(56,189,248,0.25);border-top-color:#38bdf8;border-radius:50%;animation:spSpin 0.7s linear infinite;flex-shrink:0; }
+      #siperpus-process-overlay { position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,14,36,0.62);backdrop-filter:blur(6px); }
+      #siperpus-process-card { min-width:260px;max-width:380px;width:100%;padding:26px 30px;border-radius:20px;background:rgba(10,22,52,0.96);border:1px solid rgba(56,189,248,0.4);color:#f8fafc;font-family:'DM Sans',sans-serif;box-shadow:0 20px 50px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px; }
+      .sp-spinner { width:44px;height:44px;border:3.5px solid rgba(56,189,248,0.22);border-top-color:#38bdf8;border-radius:50%;animation:spSpin 0.75s linear infinite;flex-shrink:0; }
+      #siperpus-process-title { font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;color:#ffffff;letter-spacing:0.2px; }
+      #siperpus-process-text { font-size:13.5px;font-weight:500;color:#bae6fd;line-height:1.4; }
     `;
     document.head.appendChild(style);
     const wrap = document.createElement('div');
@@ -70,9 +78,14 @@ window.SiperpusAPI = (function () {
     wrap.className = 'hidden';
     wrap.innerHTML = `
       <div id="siperpus-top-bar"><div></div></div>
-      <div id="siperpus-process-pill">
-        <span class="sp-spinner"></span>
-        <span id="siperpus-process-text">Sedang memproses...</span>
+      <div id="siperpus-process-overlay">
+        <div id="siperpus-process-card">
+          <span class="sp-spinner"></span>
+          <div>
+            <div id="siperpus-process-title">Mohon Tunggu</div>
+            <div id="siperpus-process-text">Sedang memproses...</div>
+          </div>
+        </div>
       </div>`;
     document.body.appendChild(wrap);
   }
@@ -305,6 +318,23 @@ window.SiperpusAPI = (function () {
           pdf_data_url: payload.pdf_data_url !== undefined ? payload.pdf_data_url : book.pdf_data_url,
           pdf_file_name: payload.pdf_file_name !== undefined ? payload.pdf_file_name : book.pdf_file_name
         });
+        if (payload.target_copies !== undefined && book.book_format !== 'DIGITAL') {
+          const target = Math.max(0, Number(payload.target_copies));
+          book.copies = book.copies || [];
+          while (book.copies.length < target) {
+            book.copies.push({
+              copy_id: 'cp_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+              inventory_code: 'INV-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000),
+              availability_status: 'AVAILABLE',
+              condition_status: 'BAIK'
+            });
+          }
+          while (book.copies.length > target) {
+            const availIdx = book.copies.findLastIndex((c) => c.availability_status === 'AVAILABLE');
+            if (availIdx === -1) break;
+            book.copies.splice(availIdx, 1);
+          }
+        }
         try {
           window.SiperpusMockDB.save(db);
         } catch (e) {
@@ -361,6 +391,79 @@ window.SiperpusAPI = (function () {
         db.racks.push(newRack);
         window.SiperpusMockDB.save(db);
         return ok(newRack);
+      }
+
+      case 'categories.update': {
+        if (!payload.category_name) return fail('VALIDATION_ERROR', 'Nama kategori wajib diisi.');
+        const cat = db.categories.find((c) => c.category_id === payload.category_id);
+        if (!cat) return fail('NOT_FOUND', 'Kategori tidak ditemukan.');
+        cat.category_name = payload.category_name.trim();
+        db.books.forEach((b) => { if (b.category_id === cat.category_id) b.category_name = cat.category_name; });
+        window.SiperpusMockDB.save(db);
+        return ok(cat);
+      }
+
+      case 'categories.delete': {
+        db.categories = db.categories.filter((c) => c.category_id !== payload.category_id);
+        window.SiperpusMockDB.save(db);
+        return ok({ deleted: true });
+      }
+
+      case 'racks.update': {
+        if (!payload.rack_code || !payload.rack_name) return fail('VALIDATION_ERROR', 'Kode dan nama rak wajib diisi.');
+        const rk = db.racks.find((r) => r.rack_id === payload.rack_id);
+        if (!rk) return fail('NOT_FOUND', 'Rak tidak ditemukan.');
+        const oldCode = rk.rack_code;
+        rk.rack_code = payload.rack_code.trim().toUpperCase();
+        rk.rack_name = payload.rack_name.trim();
+        db.books.forEach((b) => { if (b.rack_code === oldCode) b.rack_code = rk.rack_code; });
+        window.SiperpusMockDB.save(db);
+        return ok(rk);
+      }
+
+      case 'racks.delete': {
+        db.racks = db.racks.filter((r) => r.rack_id !== payload.rack_id);
+        window.SiperpusMockDB.save(db);
+        return ok({ deleted: true });
+      }
+
+      case 'loans.directBorrow': {
+        const member = db.users.find((u) => u.member_id === payload.member_id);
+        if (!member) return fail('NOT_FOUND', 'Anggota tidak ditemukan.');
+        if (member.account_status !== 'ACTIVE') return fail('ACCOUNT_INACTIVE', 'Akun anggota belum aktif.');
+        let targetBook = null;
+        let targetCopy = null;
+        for (const b of db.books) {
+          const cp = (b.copies || []).find((c) => c.copy_id === payload.copy_id);
+          if (cp) { targetBook = b; targetCopy = cp; break; }
+        }
+        if (!targetCopy) return fail('NOT_FOUND', 'Eksemplar buku tidak ditemukan.');
+        if (targetCopy.availability_status !== 'AVAILABLE') return fail('NOT_AVAILABLE', 'Eksemplar buku sedang tidak tersedia.');
+        const activeCount = db.loans.filter((l) => l.member_id === member.member_id && (l.loan_status === 'ACTIVE' || l.loan_status === 'OVERDUE')).length;
+        const maxLoans = Number(db.policies?.max_active_loans || 3);
+        if (activeCount >= maxLoans) return fail('LIMIT_REACHED', `Anggota sudah mencapai batas maksimal ${maxLoans} pinjaman aktif.`);
+        targetCopy.availability_status = 'BORROWED';
+        targetBook.borrow_count = Number(targetBook.borrow_count || 0) + 1;
+        const due = new Date();
+        due.setDate(due.getDate() + Number(db.policies?.loan_duration_days || 7));
+        const newLoan = {
+          loan_id: 'ln_' + Date.now(),
+          member_id: member.member_id,
+          member_name: member.display_name,
+          book_id: targetBook.book_id,
+          book_title: targetBook.title,
+          copy_id: targetCopy.copy_id,
+          inventory_code: targetCopy.inventory_code,
+          loaned_at: new Date().toISOString(),
+          due_at: due.toISOString(),
+          loan_status: 'ACTIVE',
+          renewal_count: 0,
+          fine_amount: 0,
+          fine_status: 'NONE'
+        };
+        db.loans.unshift(newLoan);
+        window.SiperpusMockDB.save(db);
+        return ok(newLoan);
       }
 
       case 'announcements.create': {

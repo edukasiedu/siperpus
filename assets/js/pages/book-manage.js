@@ -6,6 +6,8 @@
   window.SiperpusUI.renderAppShell({ activeKey: 'book-manage', pageTitle: 'Kelola Buku & Rak' });
 
   let allBooks = [];
+  let allCategories = [];
+  let allRacks = [];
   let pendingCoverDataUrl = '';
   let pendingPdfDataUrl = '';
   let pendingPdfName = '';
@@ -82,6 +84,8 @@
     updateCoverPreview('');
     updatePdfPreview('', '');
     document.getElementById('initial-copies-wrap').classList.remove('hidden');
+    document.getElementById('b_copies_label').textContent = 'Eksemplar Fisik Awal';
+    document.getElementById('b_copies').value = 2;
     document.getElementById('book-form-title').textContent = 'Tambah Judul Buku Baru';
     document.getElementById('btn-save-book').textContent = 'Simpan Buku';
   }
@@ -102,11 +106,28 @@
   document.getElementById('close-book-modal').addEventListener('click', closeBookModal);
   document.getElementById('btn-cancel-book-modal').addEventListener('click', closeBookModal);
 
-  document.getElementById('btn-open-cat-modal').addEventListener('click', () => catModal.classList.remove('hidden'));
+  document.getElementById('b_format').addEventListener('change', (e) => {
+    document.getElementById('initial-copies-wrap').classList.toggle('hidden', e.target.value === 'DIGITAL');
+  });
+
+  document.getElementById('btn-open-cat-modal').addEventListener('click', () => {
+    document.getElementById('edit_cat_id').value = '';
+    document.getElementById('new_cat_name').value = '';
+    document.getElementById('cat-modal-title').textContent = 'Tambah Kategori Buku';
+    document.getElementById('btn-save-cat').textContent = 'Simpan Kategori';
+    catModal.classList.remove('hidden');
+  });
   document.getElementById('close-cat-modal').addEventListener('click', () => catModal.classList.add('hidden'));
   document.getElementById('cancel-cat-modal').addEventListener('click', () => catModal.classList.add('hidden'));
 
-  document.getElementById('btn-open-rack-modal').addEventListener('click', () => rackModal.classList.remove('hidden'));
+  document.getElementById('btn-open-rack-modal').addEventListener('click', () => {
+    document.getElementById('edit_rack_id').value = '';
+    document.getElementById('new_rack_code').value = '';
+    document.getElementById('new_rack_name').value = '';
+    document.getElementById('rack-modal-title').textContent = 'Tambah Rak Perpustakaan';
+    document.getElementById('btn-save-rack').textContent = 'Simpan Rak';
+    rackModal.classList.remove('hidden');
+  });
   document.getElementById('close-rack-modal').addEventListener('click', () => rackModal.classList.add('hidden'));
   document.getElementById('cancel-rack-modal').addEventListener('click', () => rackModal.classList.add('hidden'));
 
@@ -155,25 +176,103 @@
   async function loadAll() {
     const res = await window.SiperpusAPI.request('catalog.list', { page: 1, pageSize: 200 });
     if (!res.success) return;
-    allBooks = res.data.items;
+    allBooks = res.data.items || [];
+    allCategories = res.data.categories || [];
+    allRacks = res.data.racks || [];
 
     const catSel = document.getElementById('b_category');
-    catSel.innerHTML = (res.data.categories || [])
+    catSel.innerHTML = allCategories
       .map((c) => `<option value="${c.category_id}">${window.SiperpusUI.escapeHtml(c.category_name)}</option>`)
       .join('');
 
     const rackSel = document.getElementById('b_rack');
-    rackSel.innerHTML = (res.data.racks || [])
+    rackSel.innerHTML = allRacks
       .map((r) => `<option value="${r.rack_code}">${window.SiperpusUI.escapeHtml(r.rack_code)} — ${window.SiperpusUI.escapeHtml(r.rack_name)}</option>`)
       .join('');
 
-    document.getElementById('categories-list').innerHTML = (res.data.categories || [])
-      .map((c) => `<span class="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-slate-200">${window.SiperpusUI.escapeHtml(c.category_name)}</span>`)
-      .join('');
+    const catListEl = document.getElementById('categories-list');
+    catListEl.innerHTML = allCategories.length
+      ? allCategories
+          .map(
+            (c) => `
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 text-xs font-medium text-slate-200">
+              <span>${window.SiperpusUI.escapeHtml(c.category_name)}</span>
+              <button type="button" data-edit-cat="${c.category_id}" title="Edit Kategori" class="text-blue-300 hover:text-blue-200 font-semibold">Edit</button>
+              <button type="button" data-del-cat="${c.category_id}" title="Hapus Kategori" class="text-red-300 hover:text-red-200 font-semibold">Hapus</button>
+            </div>`
+          )
+          .join('')
+      : '<p class="text-xs text-slate-400">Belum ada kategori.</p>';
 
-    document.getElementById('racks-list').innerHTML = (res.data.racks || [])
-      .map((r) => `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-200"><strong class="text-cyan-300">${window.SiperpusUI.escapeHtml(r.rack_code)}</strong><div class="text-slate-400 mt-0.5">${window.SiperpusUI.escapeHtml(r.rack_name)}</div></div>`)
-      .join('');
+    catListEl.querySelectorAll('[data-edit-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = allCategories.find((x) => x.category_id === btn.getAttribute('data-edit-cat'));
+        if (!c) return;
+        document.getElementById('edit_cat_id').value = c.category_id;
+        document.getElementById('new_cat_name').value = c.category_name;
+        document.getElementById('cat-modal-title').textContent = 'Edit Kategori Buku';
+        document.getElementById('btn-save-cat').textContent = 'Simpan Perubahan';
+        catModal.classList.remove('hidden');
+      });
+    });
+
+    catListEl.querySelectorAll('[data-del-cat]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Hapus kategori ini?')) return;
+        const r = await window.SiperpusAPI.request('categories.delete', { category_id: btn.getAttribute('data-del-cat') });
+        if (r.success) {
+          window.SiperpusUI.showToast('Kategori dihapus.');
+          loadAll();
+        } else {
+          window.SiperpusUI.showToast(r.error?.message || 'Gagal menghapus kategori.', 'error');
+        }
+      });
+    });
+
+    const rackListEl = document.getElementById('racks-list');
+    rackListEl.innerHTML = allRacks.length
+      ? allRacks
+          .map(
+            (r) => `
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-200 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-cyan-300">${window.SiperpusUI.escapeHtml(r.rack_code)}</strong>
+                <div class="text-slate-400 mt-0.5">${window.SiperpusUI.escapeHtml(r.rack_name)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-edit-rack="${r.rack_id}" class="text-[11px] text-blue-300 hover:underline font-semibold">Edit</button>
+                <button type="button" data-del-rack="${r.rack_id}" class="text-[11px] text-red-300 hover:underline font-semibold">Hapus</button>
+              </div>
+            </div>`
+          )
+          .join('')
+      : '<p class="text-xs text-slate-400 sm:col-span-2">Belum ada rak.</p>';
+
+    rackListEl.querySelectorAll('[data-edit-rack]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rk = allRacks.find((x) => x.rack_id === btn.getAttribute('data-edit-rack'));
+        if (!rk) return;
+        document.getElementById('edit_rack_id').value = rk.rack_id;
+        document.getElementById('new_rack_code').value = rk.rack_code;
+        document.getElementById('new_rack_name').value = rk.rack_name;
+        document.getElementById('rack-modal-title').textContent = 'Edit Rak Perpustakaan';
+        document.getElementById('btn-save-rack').textContent = 'Simpan Perubahan';
+        rackModal.classList.remove('hidden');
+      });
+    });
+
+    rackListEl.querySelectorAll('[data-del-rack]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Hapus rak ini?')) return;
+        const r = await window.SiperpusAPI.request('racks.delete', { rack_id: btn.getAttribute('data-del-rack') });
+        if (r.success) {
+          window.SiperpusUI.showToast('Rak dihapus.');
+          loadAll();
+        } else {
+          window.SiperpusUI.showToast(r.error?.message || 'Gagal menghapus rak.', 'error');
+        }
+      });
+    });
 
     renderBooksTable();
   }
@@ -263,7 +362,9 @@
         document.getElementById('b_desc').value = b.description || '';
         updateCoverPreview(b.cover_data_url || '');
         updatePdfPreview(b.pdf_data_url || '', b.pdf_file_name || '');
-        document.getElementById('initial-copies-wrap').classList.add('hidden');
+        document.getElementById('initial-copies-wrap').classList.toggle('hidden', b.book_format === 'DIGITAL');
+        document.getElementById('b_copies_label').textContent = 'Total Eksemplar Fisik';
+        document.getElementById('b_copies').value = Number(b.total_copies || (b.copies ? b.copies.length : 0));
         document.getElementById('book-form-title').textContent = `Edit Buku: ${b.title}`;
         document.getElementById('btn-save-book').textContent = 'Simpan Perubahan';
         openBookModal();
@@ -307,6 +408,7 @@
       recommended_level: document.getElementById('b_level').value,
       description: document.getElementById('b_desc').value,
       initial_copies: document.getElementById('b_copies').value,
+      target_copies: editId ? document.getElementById('b_copies').value : undefined,
       cover_data_url: pendingCoverDataUrl,
       pdf_data_url: pendingPdfDataUrl,
       pdf_file_name: pendingPdfName
@@ -383,38 +485,44 @@
 
   document.getElementById('category-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const editCatId = document.getElementById('edit_cat_id').value;
     const btn = e.target.querySelector('button[type="submit"]');
     window.SiperpusUI.setButtonLoading(btn, true, 'Menyimpan...');
-    const r = await window.SiperpusAPI.request('categories.create', {
+    const r = await window.SiperpusAPI.request(editCatId ? 'categories.update' : 'categories.create', {
+      category_id: editCatId || undefined,
       category_name: document.getElementById('new_cat_name').value
     });
     window.SiperpusUI.setButtonLoading(btn, false);
     if (r.success) {
       e.target.reset();
+      document.getElementById('edit_cat_id').value = '';
       catModal.classList.add('hidden');
-      window.SiperpusUI.showToast('Kategori ditambahkan.');
+      window.SiperpusUI.showToast(editCatId ? 'Kategori diperbarui.' : 'Kategori ditambahkan.');
       loadAll();
     } else {
-      window.SiperpusUI.showToast(r.error?.message || 'Gagal menambah kategori.', 'error');
+      window.SiperpusUI.showToast(r.error?.message || 'Gagal menyimpan kategori.', 'error');
     }
   });
 
   document.getElementById('rack-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const editRackId = document.getElementById('edit_rack_id').value;
     const btn = e.target.querySelector('button[type="submit"]');
     window.SiperpusUI.setButtonLoading(btn, true, 'Menyimpan...');
-    const r = await window.SiperpusAPI.request('racks.create', {
+    const r = await window.SiperpusAPI.request(editRackId ? 'racks.update' : 'racks.create', {
+      rack_id: editRackId || undefined,
       rack_code: document.getElementById('new_rack_code').value,
       rack_name: document.getElementById('new_rack_name').value
     });
     window.SiperpusUI.setButtonLoading(btn, false);
     if (r.success) {
       e.target.reset();
+      document.getElementById('edit_rack_id').value = '';
       rackModal.classList.add('hidden');
-      window.SiperpusUI.showToast('Rak ditambahkan.');
+      window.SiperpusUI.showToast(editRackId ? 'Rak diperbarui.' : 'Rak ditambahkan.');
       loadAll();
     } else {
-      window.SiperpusUI.showToast(r.error?.message || 'Gagal menambah rak.', 'error');
+      window.SiperpusUI.showToast(r.error?.message || 'Gagal menyimpan rak.', 'error');
     }
   });
 
