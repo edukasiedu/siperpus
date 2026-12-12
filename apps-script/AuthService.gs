@@ -59,7 +59,10 @@ var AuthService = {
           role: user.role,
           account_status: user.account_status,
           member_id: member.member_id || '',
-          member_number: member.member_number || ''
+          member_number: member.member_number || '',
+          education_level: member.education_level || 'SMA',
+          class_name: member.class_name || '-',
+          qr_token: member.qr_token || ''
         }
       }
     };

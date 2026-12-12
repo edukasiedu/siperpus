@@ -19,6 +19,7 @@ var CONFIG = {
     NOTIFICATIONS: 'Notifications',
     WISHLISTS: 'Wishlists',
     REVIEWS: 'Reviews',
+    RESERVATIONS: 'Reservations',
     CHALLENGES: 'Challenges',
     CHALLENGE_PROGRESS: 'ChallengeProgress',
     DIGITAL_RESOURCES: 'DigitalResources',

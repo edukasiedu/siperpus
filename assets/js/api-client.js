@@ -36,6 +36,7 @@ window.SiperpusAPI = (function () {
       'racks.update': 'Memperbarui rak...',
       'racks.delete': 'Menghapus rak...',
       'loans.directBorrow': 'Memproses peminjaman langsung...',
+      'loans.directBorrowBatch': 'Memproses peminjaman banyak buku...',
       'loans.request': 'Mengirim permintaan pinjam...',
       'loans.approveRequest': 'Memproses persetujuan...',
       'loans.returnCopy': 'Mencatat pengembalian...',
@@ -425,6 +426,55 @@ window.SiperpusAPI = (function () {
         db.racks = db.racks.filter((r) => r.rack_id !== payload.rack_id);
         window.SiperpusMockDB.save(db);
         return ok({ deleted: true });
+      }
+
+      case 'loans.directBorrowBatch': {
+        const member = db.users.find((u) => u.member_id === payload.member_id);
+        if (!member) return fail('NOT_FOUND', 'Anggota tidak ditemukan.');
+        if (member.account_status !== 'ACTIVE') return fail('ACCOUNT_INACTIVE', 'Akun anggota belum aktif.');
+        const copyIds = Array.isArray(payload.copy_ids) ? payload.copy_ids : [];
+        if (!copyIds.length) return fail('VALIDATION_ERROR', 'Pilih minimal 1 buku untuk dipinjam.');
+        const activeCount = db.loans.filter((l) => l.member_id === member.member_id && (l.loan_status === 'ACTIVE' || l.loan_status === 'OVERDUE')).length;
+        const maxLoans = Number(db.policies?.max_active_loans || 3);
+        if (activeCount + copyIds.length > maxLoans) {
+          return fail('LIMIT_REACHED', `Total pinjaman aktif (${activeCount} + ${copyIds.length}) melebihi batas maksimal ${maxLoans} buku.`);
+        }
+        const created = [];
+        for (const cid of copyIds) {
+          let targetBook = null;
+          let targetCopy = null;
+          for (const b of db.books) {
+            const cp = (b.copies || []).find((c) => c.copy_id === cid);
+            if (cp) { targetBook = b; targetCopy = cp; break; }
+          }
+          if (!targetCopy || targetCopy.availability_status !== 'AVAILABLE') {
+            return fail('NOT_AVAILABLE', 'Salah satu eksemplar buku tidak tersedia.');
+          }
+          targetCopy.availability_status = 'BORROWED';
+          targetBook.borrow_count = Number(targetBook.borrow_count || 0) + 1;
+          const due = new Date();
+          due.setDate(due.getDate() + Number(db.policies?.loan_duration_days || 7));
+          const newLoan = {
+            loan_id: 'ln_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            member_id: member.member_id,
+            member_name: member.display_name,
+            member_number: member.member_number,
+            book_id: targetBook.book_id,
+            book_title: targetBook.title,
+            copy_id: targetCopy.copy_id,
+            inventory_code: targetCopy.inventory_code,
+            loaned_at: new Date().toISOString(),
+            due_at: due.toISOString(),
+            loan_status: 'ACTIVE',
+            renewal_count: 0,
+            fine_amount: 0,
+            fine_status: 'NONE'
+          };
+          db.loans.unshift(newLoan);
+          created.push(newLoan);
+        }
+        window.SiperpusMockDB.save(db);
+        return ok({ loans: created });
       }
 
       case 'loans.directBorrow': {

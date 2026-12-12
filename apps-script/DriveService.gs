@@ -1,5 +1,5 @@
 /**
- * DriveService.gs — Penyimpanan Sampul Buku & File PDF Buku Digital di Google Drive (Privat)
+ * DriveService.gs — Penyimpanan Sampul Buku & File PDF Buku Digital di Google Drive
  */
 var DriveService = {
   getOrCreateSubfolder: function (folderName) {
@@ -10,7 +10,7 @@ var DriveService = {
     return root.createFolder(folderName);
   },
 
-  uploadBase64: function (folderName, fileName, dataUrl) {
+  uploadBase64: function (folderName, fileName, dataUrl, isPublicView) {
     if (!dataUrl || dataUrl.indexOf('base64,') === -1) return '';
     var parts = dataUrl.split('base64,');
     var mimeMatch = parts[0].match(/data:([^;]+);/);
@@ -19,8 +19,23 @@ var DriveService = {
     var blob = Utilities.newBlob(bytes, mimeType, fileName);
     var folder = this.getOrCreateSubfolder(folderName);
     var file = folder.createFile(blob);
-    // Pastikan akses tetap privat untuk materi digital (Section 4.11 & 11.3)
-    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    if (isPublicView) {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } else {
+      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    }
     return file.getId();
+  },
+
+  readAsDataUrl: function (fileId) {
+    if (!fileId) return '';
+    try {
+      var file = DriveApp.getFileById(fileId);
+      var blob = file.getBlob();
+      var b64 = Utilities.base64Encode(blob.getBytes());
+      return 'data:' + blob.getContentType() + ';base64,' + b64;
+    } catch (e) {
+      return '';
+    }
   }
 };

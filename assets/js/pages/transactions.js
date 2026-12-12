@@ -11,15 +11,19 @@
   };
   window.SiperpusUI.renderAppShell({ activeKey: pageType, pageTitle: titleMap[pageType] || 'Transaksi' });
 
-  let d = null;
+  let d = { loanRequests: [], reservations: [], activeLoans: [], policies: { late_fee_per_day: 1000 } };
+  let lateFeePerDay = 1000;
   async function refreshData() {
     const res = await window.SiperpusAPI.request('dashboard.summary');
-    if (!res.success) return;
-    d = res.data;
+    if (!res.success) {
+      window.SiperpusUI.showToast(res.error?.message || 'Gagal memuat data transaksi.', 'error');
+      return;
+    }
+    d = res.data || d;
+    lateFeePerDay = Number(d.policies?.late_fee_per_day ?? 1000);
     renderCurrent();
   }
   const searchInput = document.getElementById('tx-search');
-  const lateFeePerDay = d.policies?.late_fee_per_day || 1000;
 
   function calcDaysLate(dueAt) {
     const diffMs = Date.now() - new Date(dueAt).getTime();
@@ -31,8 +35,8 @@
     const list = (d.loanRequests || []).filter(
       (r) =>
         !q ||
-        r.book_title.toLowerCase().includes(q) ||
-        r.member_name.toLowerCase().includes(q) ||
+        (r.book_title || '').toLowerCase().includes(q) ||
+        (r.member_name || '').toLowerCase().includes(q) ||
         (r.member_number || '').toLowerCase().includes(q)
     );
 
@@ -86,8 +90,8 @@
       const resList = (d.reservations || []).filter(
         (r) =>
           !q ||
-          r.book_title.toLowerCase().includes(q) ||
-          r.member_name.toLowerCase().includes(q) ||
+          (r.book_title || '').toLowerCase().includes(q) ||
+          (r.member_name || '').toLowerCase().includes(q) ||
           (r.member_number || '').toLowerCase().includes(q)
       );
       resEl.innerHTML = resList.length
@@ -154,9 +158,9 @@
     const list = (d.activeLoans || []).filter(
       (l) =>
         !q ||
-        l.member_name.toLowerCase().includes(q) ||
+        (l.member_name || '').toLowerCase().includes(q) ||
         (l.member_number || '').toLowerCase().includes(q) ||
-        l.book_title.toLowerCase().includes(q) ||
+        (l.book_title || '').toLowerCase().includes(q) ||
         (l.inventory_code || '').toLowerCase().includes(q)
     );
 
@@ -210,9 +214,9 @@
     const list = (d.activeLoans || []).filter(
       (l) =>
         !q ||
-        l.member_name.toLowerCase().includes(q) ||
+        (l.member_name || '').toLowerCase().includes(q) ||
         (l.member_number || '').toLowerCase().includes(q) ||
-        l.book_title.toLowerCase().includes(q) ||
+        (l.book_title || '').toLowerCase().includes(q) ||
         (l.inventory_code || '').toLowerCase().includes(q)
     );
 
