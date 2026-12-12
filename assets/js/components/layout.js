@@ -354,6 +354,24 @@ window.SiperpusUI = (function () {
   }
 
 
+  function loadExternalScript(src, globalCheck) {
+    if (globalCheck()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        existing.addEventListener('load', () => resolve());
+        existing.addEventListener('error', reject);
+        if (globalCheck()) resolve();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Gagal memuat ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
   async function renderPdfInto(modalBody, book) {
     if (!modalBody) return;
     let pdfSrc = book?.pdf_data_url || '';
@@ -366,26 +384,160 @@ window.SiperpusUI = (function () {
       }
     }
 
-    if (pdfSrc && !pdfSrc.startsWith('drive:')) {
-      let frameSrc = pdfSrc;
-      if (pdfSrc.startsWith('data:application/pdf;base64,')) {
-        try {
-          const b64 = pdfSrc.split('base64,')[1];
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const blob = new Blob([bytes], { type: 'application/pdf' });
-          frameSrc = URL.createObjectURL(blob);
-        } catch {
-          frameSrc = pdfSrc;
-        }
-      }
-      modalBody.innerHTML = `<iframe src="${frameSrc}" class="w-full h-full rounded-xl border border-white/10 bg-white" title="Pembaca PDF ${escapeHtml(book?.title || '')}"></iframe>`;
-    } else {
+    if (!pdfSrc || pdfSrc.startsWith('drive:')) {
       modalBody.innerHTML = `
         <div class="p-8 rounded-2xl bg-white/5 border border-white/10 text-center space-y-3 my-auto">
           <p class="text-base font-heading font-bold text-white">File PDF E-Book Belum Tersedia</p>
           <p class="text-sm text-slate-400 max-w-md mx-auto">File PDF gagal dimuat atau belum diunggah oleh Pustakawan pada menu <strong>Kelola Buku &amp; Rak</strong>.</p>
+        </div>`;
+      return;
+    }
+
+    modalBody.innerHTML = '<div class="flex flex-col items-center justify-center h-full gap-3 text-sm text-cyan-200"><span class="w-8 h-8 border-2 border-cyan-400/30 border-t-cyan-400 rounded-full animate-spin"></span><span>Menyiapkan tampilan Flipbook...</span></div>';
+
+    try {
+      await loadExternalScript(
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+        () => Boolean(window.pdfjsLib)
+      );
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      await loadExternalScript(
+        'https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js',
+        () => Boolean(window.St && window.St.PageFlip)
+      ).catch(() => {});
+
+      let pdfData;
+      if (pdfSrc.startsWith('data:')) {
+        const b64 = pdfSrc.split('base64,')[1];
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        pdfData = { data: bytes };
+      } else {
+        pdfData = { url: pdfSrc };
+      }
+
+      const pdfDoc = await window.pdfjsLib.getDocument(pdfData).promise;
+      const totalPages = pdfDoc.numPages;
+      const firstPage = await pdfDoc.getPage(1);
+      const baseVp = firstPage.getViewport({ scale: 1 });
+      const ratio = baseVp.height / baseVp.width;
+
+      const isMobile = window.innerWidth < 768;
+      const stageW = isMobile ? Math.min(380, window.innerWidth - 48) : 440;
+      const stageH = Math.round(stageW * ratio);
+
+      modalBody.innerHTML = `
+        <div class="flex flex-col h-full w-full select-none">
+          <div id="sp-flip-viewport" class="flex-1 overflow-auto flex items-center justify-center p-2 sm:p-4 bg-[#040917]/80 rounded-xl border border-white/10">
+            <div id="sp-flip-stage" class="transition-transform duration-200 origin-center">
+              <div id="sp-flipbook" class="mx-auto shadow-2xl"></div>
+            </div>
+          </div>
+          <div class="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+            <div class="flex items-center gap-2">
+              <button type="button" id="sp-flip-prev" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-semibold min-h-[38px]">‹ Sebelumnya</button>
+              <span id="sp-flip-info" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-cyan-300">Halaman 1 / ${totalPages}</span>
+              <button type="button" id="sp-flip-next" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-semibold min-h-[38px]">Berikutnya ›</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="sp-flip-zout" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold min-h-[38px]" title="Perkecil">−</button>
+              <span id="sp-flip-zoom-label" class="px-2 text-[11px] text-slate-300 font-mono">100%</span>
+              <button type="button" id="sp-flip-zin" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold min-h-[38px]" title="Perbesar">+</button>
+            </div>
+          </div>
+        </div>`;
+
+      const bookEl = document.getElementById('sp-flipbook');
+      const stageEl = document.getElementById('sp-flip-stage');
+      const infoEl = document.getElementById('sp-flip-info');
+      const renderedSet = new Set();
+
+      for (let i = 1; i <= totalPages; i++) {
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'bg-white flex items-center justify-center overflow-hidden shadow-inner';
+        pageDiv.dataset.pageNum = String(i);
+        pageDiv.innerHTML = `<canvas class="w-full h-full block"></canvas>`;
+        bookEl.appendChild(pageDiv);
+      }
+
+      async function renderPageNum(num) {
+        if (num < 1 || num > totalPages || renderedSet.has(num)) return;
+        renderedSet.add(num);
+        try {
+          const page = await pdfDoc.getPage(num);
+          const canvas = bookEl.querySelector(`[data-page-num="${num}"] canvas`);
+          if (!canvas) return;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const vp = page.getViewport({ scale: (stageW / page.getViewport({ scale: 1 }).width) * dpr });
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        } catch {
+          renderedSet.delete(num);
+        }
+      }
+
+      async function renderAround(idx) {
+        const p = idx + 1;
+        await Promise.all([renderPageNum(p - 1), renderPageNum(p), renderPageNum(p + 1), renderPageNum(p + 2), renderPageNum(p + 3)]);
+      }
+
+      let zoom = 1;
+      function applyZoom() {
+        stageEl.style.transform = `scale(${zoom})`;
+        document.getElementById('sp-flip-zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+      }
+      document.getElementById('sp-flip-zin').addEventListener('click', () => { zoom = Math.min(2, zoom + 0.2); applyZoom(); });
+      document.getElementById('sp-flip-zout').addEventListener('click', () => { zoom = Math.max(0.6, zoom - 0.2); applyZoom(); });
+
+      if (window.St && window.St.PageFlip) {
+        const pageFlip = new window.St.PageFlip(bookEl, {
+          width: stageW,
+          height: stageH,
+          size: 'stretch',
+          minWidth: 240,
+          maxWidth: 620,
+          minHeight: 300,
+          maxHeight: 880,
+          showCover: true,
+          usePortrait: true,
+          mobileScrollSupport: false,
+          maxShadowOpacity: 0.45,
+          flippingTime: 650
+        });
+        pageFlip.loadFromHTML(bookEl.querySelectorAll('[data-page-num]'));
+        await renderAround(0);
+
+        pageFlip.on('flip', (e) => {
+          const cur = Number(e.data || 0);
+          infoEl.textContent = `Halaman ${cur + 1} / ${totalPages}`;
+          renderAround(cur);
+        });
+
+        document.getElementById('sp-flip-prev').addEventListener('click', () => pageFlip.flipPrev());
+        document.getElementById('sp-flip-next').addEventListener('click', () => pageFlip.flipNext());
+      } else {
+        // Fallback sederhana jika CDN PageFlip terblokir: navigasi halaman kanvas 1 per 1
+        let curIdx = 0;
+        const pages = Array.from(bookEl.querySelectorAll('[data-page-num]'));
+        function showSingle(idx) {
+          pages.forEach((el, i) => el.classList.toggle('hidden', i !== idx));
+          infoEl.textContent = `Halaman ${idx + 1} / ${totalPages}`;
+          renderAround(idx);
+        }
+        showSingle(0);
+        document.getElementById('sp-flip-prev').addEventListener('click', () => { if (curIdx > 0) showSingle(--curIdx); });
+        document.getElementById('sp-flip-next').addEventListener('click', () => { if (curIdx < totalPages - 1) showSingle(++curIdx); });
+      }
+    } catch (err) {
+      modalBody.innerHTML = `
+        <div class="p-8 rounded-2xl bg-white/5 border border-white/10 text-center space-y-3 my-auto">
+          <p class="text-base font-heading font-bold text-white">Gagal Memuat Flipbook PDF</p>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">${escapeHtml(err?.message || 'Periksa koneksi internet Anda lalu coba lagi.')}</p>
         </div>`;
     }
   }
